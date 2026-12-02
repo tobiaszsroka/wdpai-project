@@ -148,6 +148,8 @@ final class TicketController extends AppController
             'pageTitle' => 'Zgłoś usterkę',
             'installations' => $options,
             'categories' => TicketService::CATEGORIES,
+            'descriptionMin' => TicketService::DESCRIPTION_MIN_LENGTH,
+            'descriptionMax' => TicketService::DESCRIPTION_MAX_LENGTH,
             'errors' => $errors,
             'data' => $data,
             'createdId' => $createdId,

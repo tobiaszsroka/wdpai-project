@@ -233,6 +233,12 @@ Zabezpieczenia: hasła tylko jako `password_hash()`/`password_verify()`, jeden o
 
 Nie ma jeszcze: ograniczania liczby prób logowania, resetu hasła ani limitu bezczynności sesji.
 
+## JavaScript po stronie przeglądarki
+
+- `public/js/theme.js`: przełącznik motywu jasny/ciemny.
+- `public/js/form-validation.js`: walidacja formularzy z atrybutem `data-validate` (logowanie, rejestracja, zgłoszenie usterki). Pokazuje komunikaty przy polach (`aria-invalid`, `aria-describedby`), sprawdza pola przy opuszczeniu i w trakcie poprawiania, ustawia fokus na pierwszym błędzie, liczy znaki opisu usterki i blokuje przycisk po wysłaniu.
+- Skrypty są ładowane z `defer`, bez `onclick` w HTML. Walidacja w przeglądarce jest tylko wygodą: serwer sprawdza te same reguły, więc bez JavaScriptu formularze nadal działają.
+
 ## Trasy i testy
 
 Parametr `{id}` przyjmuje tylko cyfry, a nieznany adres daje stronę 404. Niepoprawna wartość w żądaniu (np. nieznany status) daje stronę 400, a błędy walidacji formularza kod 422 z komunikatami przy polach.
