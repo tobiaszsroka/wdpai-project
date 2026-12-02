@@ -2,6 +2,7 @@
 /** @var array<string, string> $errors */
 /** @var string $name */
 /** @var string $email */
+/** @var int $passwordMinLength */
 require __DIR__ . '/partials/head.html.php';
 ?>
 <div class="auth">
@@ -22,7 +23,7 @@ require __DIR__ . '/partials/head.html.php';
             <?php if ($errors !== []): ?>
                 <p class="error-box" role="alert">Popraw zaznaczone pola i wyślij formularz ponownie.</p>
             <?php endif; ?>
-            <form method="post" action="/register" novalidate>
+            <form method="post" action="/register" data-validate novalidate>
                 <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                 <div class="field">
                     <label for="name">Imię i nazwisko</label>
@@ -35,13 +36,13 @@ require __DIR__ . '/partials/head.html.php';
                     <?php if (isset($errors['email'])): ?><p class="field-error" id="email-error"><?= htmlspecialchars($errors['email']) ?></p><?php endif; ?>
                 </div>
                 <div class="field">
-                    <label for="password">Hasło (min. 8 znaków)</label>
-                    <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required<?= isset($errors['password']) ? ' aria-invalid="true" aria-describedby="password-error"' : '' ?>>
+                    <label for="password">Hasło (min. <?= (int) $passwordMinLength ?> znaków)</label>
+                    <input id="password" name="password" type="password" minlength="<?= (int) $passwordMinLength ?>" autocomplete="new-password" required<?= isset($errors['password']) ? ' aria-invalid="true" aria-describedby="password-error"' : '' ?>>
                     <?php if (isset($errors['password'])): ?><p class="field-error" id="password-error"><?= htmlspecialchars($errors['password']) ?></p><?php endif; ?>
                 </div>
                 <div class="field">
                     <label for="passwordConfirmation">Powtórz hasło</label>
-                    <input id="passwordConfirmation" name="passwordConfirmation" type="password" minlength="8" autocomplete="new-password" required<?= isset($errors['passwordConfirmation']) ? ' aria-invalid="true" aria-describedby="passwordConfirmation-error"' : '' ?>>
+                    <input id="passwordConfirmation" name="passwordConfirmation" type="password" minlength="<?= (int) $passwordMinLength ?>" data-match="#password" autocomplete="new-password" required<?= isset($errors['passwordConfirmation']) ? ' aria-invalid="true" aria-describedby="passwordConfirmation-error"' : '' ?>>
                     <?php if (isset($errors['passwordConfirmation'])): ?><p class="field-error" id="passwordConfirmation-error"><?= htmlspecialchars($errors['passwordConfirmation']) ?></p><?php endif; ?>
                 </div>
                 <button type="submit" class="btn btn-block">Załóż konto</button>

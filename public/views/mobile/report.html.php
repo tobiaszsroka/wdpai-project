@@ -4,6 +4,8 @@
 /** @var array<string, string> $errors */
 /** @var \App\Dto\ReportTicketData|null $data */
 /** @var int|null $createdId */
+/** @var int $descriptionMin */
+/** @var int $descriptionMax */
 $selectedInstallation = $data?->installationId;
 $selectedCategory = $data?->category;
 $active = 'report';
@@ -14,7 +16,7 @@ require __DIR__ . '/../partials/head.html.php';
         <h1>Zgłoś usterkę</h1>
         <p>Opisz problem, a firma serwisowa się z Tobą skontaktuje.</p>
     </header>
-    <form class="phone-body" method="post" action="/m/report" enctype="multipart/form-data" novalidate>
+    <form class="phone-body" method="post" action="/m/report" enctype="multipart/form-data" data-validate novalidate>
         <?php require __DIR__ . '/../partials/csrf-field.html.php'; ?>
         <?php if ($createdId !== null): ?>
             <p class="success-box" role="status">Zgłoszenie #<?= (int) $createdId ?> zostało przyjęte.</p>
@@ -40,8 +42,9 @@ require __DIR__ . '/../partials/head.html.php';
             </select>
             <?php if (isset($errors['category'])): ?><p class="field-error" id="category-error"><?= htmlspecialchars($errors['category']) ?></p><?php endif; ?></div>
         <div class="field"><label for="description">Opis usterki</label>
-            <textarea id="description" name="description" rows="4" required placeholder="Np. kamera od strony ogrodu pokazuje czarny obraz od wczoraj"<?= isset($errors['description']) ? ' aria-invalid="true" aria-describedby="description-error"' : '' ?>><?= htmlspecialchars($data?->description ?? '') ?></textarea>
-            <?php if (isset($errors['description'])): ?><p class="field-error" id="description-error"><?= htmlspecialchars($errors['description']) ?></p><?php endif; ?></div>
+            <textarea id="description" name="description" rows="4" required minlength="<?= (int) $descriptionMin ?>" maxlength="<?= (int) $descriptionMax ?>" placeholder="Np. kamera od strony ogrodu pokazuje czarny obraz od wczoraj"<?= isset($errors['description']) ? ' aria-invalid="true" aria-describedby="description-error"' : '' ?>><?= htmlspecialchars($data?->description ?? '') ?></textarea>
+            <?php if (isset($errors['description'])): ?><p class="field-error" id="description-error"><?= htmlspecialchars($errors['description']) ?></p><?php endif; ?>
+            <p class="note" data-counter-for="description"></p></div>
         <div class="field"><label for="photo">Zdjęcie (opcjonalnie)</label>
             <input id="photo" name="photo" type="file" accept="image/*"></div>
         <p class="info-box">Po wysłaniu dostaniesz numer zgłoszenia i powiadomienie e-mail o zmianie statusu.</p>

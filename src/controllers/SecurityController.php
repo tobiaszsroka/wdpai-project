@@ -125,6 +125,7 @@ final class SecurityController extends AppController
     {
         $this->render('register', [
             'pageTitle' => 'Rejestracja',
+            'passwordMinLength' => AuthService::PASSWORD_MIN_LENGTH,
             'errors' => $errors,
             'name' => $data?->name ?? '',
             'email' => $data?->email ?? '',

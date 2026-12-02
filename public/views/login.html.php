@@ -20,7 +20,7 @@
             <?php if ($errors !== []): ?>
                 <p class="error-box" role="alert"><?= htmlspecialchars(implode(' ', $errors)) ?></p>
             <?php endif; ?>
-            <form method="post" action="/login">
+            <form method="post" action="/login" data-validate>
                 <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                 <div class="field">
                     <label for="email">Adres e-mail</label>
