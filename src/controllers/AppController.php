@@ -55,9 +55,13 @@ abstract class AppController
         ]);
     }
 
-    /** Przekierowanie po udanym POST (wzorzec Post/Redirect/Get). */
-    protected function redirect(string $path): void
+    /**
+     * Przekierowanie po udanym POST (wzorzec Post/Redirect/Get). Kończy żądanie,
+     * więc kod po wywołaniu nigdy się nie wykona.
+     */
+    protected function redirect(string $path): never
     {
         header('Location: ' . $path, true, 303);
+        exit;
     }
 }

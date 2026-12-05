@@ -34,9 +34,7 @@ final class SecurityController extends AppController
 
     public function register(): void
     {
-        if ($this->redirectIfLoggedIn()) {
-            return;
-        }
+        $this->redirectIfLoggedIn();
 
         if ($this->request->getMethod() !== 'POST') {
             $this->renderRegisterForm();
@@ -73,9 +71,7 @@ final class SecurityController extends AppController
 
     private function handleLogin(string $view): void
     {
-        if ($this->redirectIfLoggedIn()) {
-            return;
-        }
+        $this->redirectIfLoggedIn();
 
         if ($this->request->getMethod() !== 'POST') {
             $this->render($view, [
@@ -107,17 +103,14 @@ final class SecurityController extends AppController
         $this->redirect($user->getRole()->homePath());
     }
 
-    private function redirectIfLoggedIn(): bool
+    /** Zalogowanego użytkownika odsyła do jego strony głównej i kończy żądanie. */
+    private function redirectIfLoggedIn(): void
     {
         $role = $this->session->role();
 
-        if ($role === null) {
-            return false;
+        if ($role !== null) {
+            $this->redirect($role->homePath());
         }
-
-        $this->redirect($role->homePath());
-
-        return true;
     }
 
     /** @param array<string, string> $errors */
