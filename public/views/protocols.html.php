@@ -6,12 +6,23 @@
             <h1>Protokół wykonania prac</h1>
             <button type="button" class="btn" onclick="window.print()">Drukuj / zapisz jako PDF</button>
         </header>
+        <form class="toolbar" method="get" action="/protocols" aria-label="Wybór instalacji">
+            <label for="installation" class="visually-hidden">Instalacja</label>
+            <select id="installation" name="installation">
+                <?php foreach ($installations as $i): ?>
+                    <option value="<?= (int) $i->getId() ?>"<?= $i->getId() === $protocol['installationId'] ? ' selected' : '' ?>><?= htmlspecialchars($i->getClientName() . ', ' . $i->getAddress()) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn-outline">Wczytaj dane instalacji</button>
+        </form>
         <div class="split">
             <form class="card panel-form" method="post" action="/protocols" aria-label="Dane protokołu">
+                <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
+                <input type="hidden" name="installation" value="<?= (int) $protocol['installationId'] ?>">
                 <div class="field"><label for="client">Klient</label>
-                    <select id="client" name="client"><option>Anna Nowak, ul. Lipowa 12</option><option>Jan Kowalski, ul. Polna 3</option></select></div>
-                <div class="field"><label for="type">Rodzaj instalacji (szablon)</label>
-                    <select id="type" name="type"><option>Monitoring wizyjny</option><option>System alarmowy</option><option>Sieć komputerowa</option></select></div>
+                    <input id="client" name="client" type="text" value="<?= htmlspecialchars($protocol['client']) ?>" readonly></div>
+                <div class="field"><label for="type">Rodzaj instalacji</label>
+                    <input id="type" name="type" type="text" value="<?= htmlspecialchars($protocol['type']) ?>" readonly></div>
                 <div class="field"><label for="date">Data wykonania</label>
                     <input id="date" name="date" type="text" value="<?= htmlspecialchars($protocol['date']) ?>"></div>
                 <div class="field"><label for="devices">Zamontowane urządzenia</label>
