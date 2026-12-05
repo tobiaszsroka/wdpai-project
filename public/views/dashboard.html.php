@@ -23,10 +23,10 @@
                         <tbody>
                             <?php foreach ($tickets as $t): ?>
                                 <tr>
-                                    <td>#<?= (int) $t['id'] ?></td>
-                                    <td><?= htmlspecialchars($t['client']) ?></td>
-                                    <td><?= htmlspecialchars($t['problem']) ?></td>
-                                    <td><span class="chip chip-<?= htmlspecialchars($t['tone']) ?>"><?= htmlspecialchars($t['status']) ?></span></td>
+                                    <td>#<?= (int) $t->getId() ?></td>
+                                    <td><?= htmlspecialchars($t->getClientName()) ?></td>
+                                    <td><?= htmlspecialchars($t->getTitle()) ?></td>
+                                    <td><span class="chip chip-<?= htmlspecialchars($t->getBadgeTone()) ?>"><?= htmlspecialchars($t->getBadgeLabel()) ?></span></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -34,10 +34,13 @@
                 </div>
             </section>
             <section class="card grow-1">
-                <h2>Nadchodzące przeglądy</h2>
+                <h2>Przeglądy do wykonania</h2>
                 <ul class="list">
                     <?php foreach ($inspections as $i): ?>
-                        <li><span><?= htmlspecialchars($i['client']) ?></span><strong><?= htmlspecialchars($i['date']) ?></strong></li>
+                        <li>
+                            <span><?= htmlspecialchars($i->getClientName() . ', ' . $i->getAddress()) ?></span>
+                            <span class="chip chip-<?= htmlspecialchars($i->inspectionTone($todayDate)) ?>"><?= htmlspecialchars($i->getNextInspection()->format('d.m')) ?></span>
+                        </li>
                     <?php endforeach; ?>
                 </ul>
                 <p class="note">Klienci dostają przypomnienie e-mail 14 dni przed terminem.</p>

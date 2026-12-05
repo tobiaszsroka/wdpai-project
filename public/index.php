@@ -12,7 +12,9 @@ use App\Controller\SecurityController;
 use App\Controller\TicketController;
 use App\Container;
 use App\Database;
+use App\Repository\ClientRepositoryInterface;
 use App\Repository\InstallationRepositoryInterface;
+use App\Repository\PdoClientRepository;
 use App\Repository\PdoInstallationRepository;
 use App\Repository\PdoTicketRepository;
 use App\Repository\PdoUserRepository;
@@ -37,6 +39,11 @@ $container->bind(
 $container->bind(
     InstallationRepositoryInterface::class,
     static fn (Container $c): PdoInstallationRepository => new PdoInstallationRepository($c->get(PDO::class)),
+);
+
+$container->bind(
+    ClientRepositoryInterface::class,
+    static fn (Container $c): PdoClientRepository => new PdoClientRepository($c->get(PDO::class)),
 );
 
 $container->bind(

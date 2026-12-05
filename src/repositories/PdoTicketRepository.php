@@ -43,6 +43,16 @@ final class PdoTicketRepository implements TicketRepositoryInterface
         return $row === false ? null : $this->mapRowToTicket($row, $this->findHistory($id));
     }
 
+    public function findByInstallationId(int $installationId): array
+    {
+        $statement = $this->database->prepare(
+            self::SELECT . ' WHERE t.installation_id = :installation_id ORDER BY t.created_at DESC, t.id DESC',
+        );
+        $statement->execute(['installation_id' => $installationId]);
+
+        return array_map($this->mapRowToTicket(...), $statement->fetchAll());
+    }
+
     public function findByTechnician(string $technician): array
     {
         $statement = $this->database->prepare(

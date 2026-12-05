@@ -18,6 +18,9 @@ interface TicketRepositoryInterface
     /** Zgłoszenie razem z historią zmian. */
     public function find(int $id): ?Ticket;
 
+    /** @return list<Ticket> Zgłoszenia jednej instalacji, od najnowszego. */
+    public function findByInstallationId(int $installationId): array;
+
     /** @return list<Ticket> Zgłoszenia przypisane technikowi, według godziny wizyty. */
     public function findByTechnician(string $technician): array;
 
