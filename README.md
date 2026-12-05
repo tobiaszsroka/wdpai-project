@@ -121,14 +121,16 @@ Aplikacja działa w układzie MVC. Wszystkie żądania trafiają do `public/inde
 │   ├── Database.php        # połączenie PDO z PostgreSQL (konfiguracja z .env)
 │   ├── controllers/        # kontrolery (przestrzeń App\Controller)
 │   ├── models/             # encje i enumy (App\Model)
-│   └── repositories/       # SQL i mapowanie wierszy na modele (App\Repository)
+│   └── repositories/       # SQL i mapowanie wierszy na modele (rola DAO, App\Repository)
 ├── composer.json           # autoloading PSR-4
 └── .env.example            # wzór konfiguracji
 ```
 
 ## Baza danych i ERD
 
-Dane są w PostgreSQL 16. Połączenie tworzy `App\Database` na podstawie zmiennych środowiskowych, a cały SQL jest w `src/repositories/` (zapytania parametryzowane przez PDO). Kontrolery dostają repozytoria przez interfejsy, a widoki dostają obiekty z `src/models/`.
+Dane są w PostgreSQL 16. Połączenie tworzy `App\Database` na podstawie zmiennych środowiskowych, a cały SQL jest w `src/repositories/` (zapytania parametryzowane przez PDO). Kontrolery dostają repozytoria przez interfejsy, a widoki dostają obiekty z `src/models/`. Repozytoria (`Pdo*Repository`) pełnią rolę DAO: hermetyzują dostęp do tabel i mapują wiersze na obiekty (`Client`, `Installation`, `Device`, `Ticket`, `User`).
+
+Panel (`/dashboard`), klienci (`/clients`, wybór klienta przez `?id=`) i generator protokołu (`/protocols`, wybór instalacji przez `?installation=`) pokazują dane z bazy. Numer protokołu jest na razie roboczy (`P/rok/nr instalacji`), bo zapisywanie protokołów nie jest jeszcze zaimplementowane.
 
 ```mermaid
 erDiagram
