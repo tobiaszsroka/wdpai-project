@@ -82,6 +82,14 @@ final class Installation
         return $this->devices;
     }
 
+    /** Kolor plakietki przeglądu: po terminie, w ciągu 30 dni albo spokojnie. */
+    public function inspectionTone(\DateTimeImmutable $today): string
+    {
+        $days = $this->daysUntilInspection($today);
+
+        return $days < 0 ? 'bad' : ($days <= 30 ? 'warn' : 'ok');
+    }
+
     /** Liczba dni do przeglądu; wartość ujemna oznacza przegląd po terminie. */
     public function daysUntilInspection(\DateTimeImmutable $today): int
     {
