@@ -20,7 +20,7 @@ final class PdoUserRepository implements UserRepositoryInterface
     public function findByEmail(string $email): ?User
     {
         $statement = $this->database->prepare(
-            'SELECT id, client_id, name, email, password_hash, role
+            'SELECT id, client_id, name, email, password_hash, role, is_blocked
              FROM users
              WHERE LOWER(email) = LOWER(:email)
              LIMIT 1',
@@ -29,6 +29,35 @@ final class PdoUserRepository implements UserRepositoryInterface
         $row = $statement->fetch();
 
         return $row === false ? null : $this->mapRowToUser($row);
+    }
+
+    public function findAll(): array
+    {
+        $statement = $this->database->query(
+            'SELECT id, client_id, name, email, password_hash, role, is_blocked
+             FROM users
+             ORDER BY id ASC',
+        );
+
+        return array_map($this->mapRowToUser(...), $statement->fetchAll());
+    }
+
+    public function delete(int $id): bool
+    {
+        $statement = $this->database->prepare('DELETE FROM users WHERE id = :id');
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function setBlocked(int $id, bool $isBlocked): bool
+    {
+        $statement = $this->database->prepare('UPDATE users SET is_blocked = :is_blocked WHERE id = :id');
+        $statement->bindValue('id', $id, PDO::PARAM_INT);
+        $statement->bindValue('is_blocked', $isBlocked, PDO::PARAM_BOOL);
+        $statement->execute();
+
+        return $statement->rowCount() === 1;
     }
 
     public function saveClientAccount(User $user, string $clientName): void
@@ -79,6 +108,7 @@ final class PdoUserRepository implements UserRepositoryInterface
             role: UserRole::from((string) $row['role']),
             clientId: $row['client_id'] === null ? null : (int) $row['client_id'],
             passwordHash: (string) $row['password_hash'],
+            isBlocked: $row['is_blocked'] === true || $row['is_blocked'] === 't' || $row['is_blocked'] === '1',
         );
     }
 }
