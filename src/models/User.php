@@ -13,6 +13,7 @@ final class User
         private readonly UserRole $role,
         private readonly ?int $clientId,
         private readonly string $passwordHash,
+        private readonly bool $isBlocked = false,
     ) {
         if (trim($name) === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new \InvalidArgumentException('User needs a name and a valid e-mail.');
@@ -64,6 +65,12 @@ final class User
     public function getClientId(): ?int
     {
         return $this->clientId;
+    }
+
+    /** Zablokowane konto nie może się zalogować. */
+    public function isBlocked(): bool
+    {
+        return $this->isBlocked;
     }
 
     /** Tylko dla repozytorium (zapis do bazy). Widoki i kontrolery nie powinny tego używać. */

@@ -154,6 +154,7 @@ erDiagram
         varchar email "UNIQUE (LOWER)"
         varchar password_hash "bcrypt"
         varchar role "CHECK: client, technician, admin"
+        boolean is_blocked "domyślnie false, blokada logowania"
         timestamptz created_at
     }
     INSTALLATIONS {
@@ -224,14 +225,15 @@ Uprawnienia są zapisane w jednym miejscu, na liście tras w `public/index.php` 
 |---|---|---|---|
 | `/dashboard`, `/clients`, `/tickets` | tak | 403 | 403 |
 | `/protocols` | tak | tak | 403 |
+| `/admin/users`, `/api/users` (panel i API użytkowników) | tak | 403 | 403 |
 | `/m/tasks` (lista zadań) | 403 | tak | 403 |
 | `/m/tasks/{id}` (podgląd, zmiana statusu) | wszystkie | tylko własne | 403 |
 | `/m/report` (zgłoszenie usterki) | 403 | 403 | tak, tylko do własnych instalacji |
 | `/installations`, `/m/installation` | wszystkie | wszystkie | tylko własne |
 
-Brak sesji daje przekierowanie na stronę logowania (dla żądań z `Accept: application/json` kod 401), a brak uprawnień kod 403.
+Brak sesji daje przekierowanie na stronę logowania (dla żądań z `Accept: application/json` kod 401), a brak uprawnień kod 403. Zablokowane konto (`is_blocked`) nie może się zalogować: po poprawnym haśle dostaje komunikat „Konto jest zablokowane” (403), a przy złym haśle zwykły błąd logowania.
 
-Zabezpieczenia: hasła tylko jako `password_hash()`/`password_verify()`, jeden ogólny komunikat błędu logowania (kod 401) i wyrównany czas odpowiedzi dla nieistniejącego konta, nowy identyfikator sesji po zalogowaniu (`session_regenerate_id`), ciasteczko sesyjne `HttpOnly`, `SameSite=Lax` i `Secure` na HTTPS, token CSRF we wszystkich żądaniach POST (sprawdzany centralnie w `Routing`), wylogowanie przez POST niszczy sesję i ciasteczko, zapytania parametryzowane, dane w HTML przez `htmlspecialchars()`. Rola konta nigdy nie pochodzi z formularza: rejestracja zawsze tworzy klienta (klient i konto powstają w jednej transakcji).
+Zabezpieczenia: hasła tylko jako `password_hash()`/`password_verify()`, jeden ogólny komunikat błędu logowania (kod 401) i wyrównany czas odpowiedzi dla nieistniejącego konta, nowy identyfikator sesji po zalogowaniu (`session_regenerate_id`), ciasteczko sesyjne `HttpOnly`, `SameSite=Lax` i `Secure` na HTTPS, token CSRF we wszystkich żądaniach zmieniających dane, czyli POST, PATCH i DELETE (pole formularza `csrfToken` albo nagłówek `X-CSRF-Token`, sprawdzany centralnie w `Routing`), wylogowanie przez POST niszczy sesję i ciasteczko, zapytania parametryzowane, dane w HTML przez `htmlspecialchars()`. Rola konta nigdy nie pochodzi z formularza: rejestracja zawsze tworzy klienta (klient i konto powstają w jednej transakcji).
 
 Nie ma jeszcze: ograniczania liczby prób logowania, resetu hasła ani limitu bezczynności sesji.
 
@@ -239,7 +241,20 @@ Nie ma jeszcze: ograniczania liczby prób logowania, resetu hasła ani limitu be
 
 - `public/js/theme.js`: przełącznik motywu jasny/ciemny.
 - `public/js/form-validation.js`: walidacja formularzy z atrybutem `data-validate` (logowanie, rejestracja, zgłoszenie usterki). Pokazuje komunikaty przy polach (`aria-invalid`, `aria-describedby`), sprawdza pola przy opuszczeniu i w trakcie poprawiania, ustawia fokus na pierwszym błędzie, liczy znaki opisu usterki i blokuje przycisk po wysłaniu.
+- `public/js/users.js`: panel `/admin/users`. Pobiera użytkowników przez `fetch()` z `GET /api/users`, buduje listę przez DOM API (`textContent`, bez `innerHTML`), blokuje konta przez `PATCH` i usuwa przez `DELETE`. Wiersz zmienia się dopiero po odpowiedzi API (`response.ok`). Obsługuje stan ładowania, pustą listę, błąd API (komunikat z pola `error`) i błąd sieci. Ikony blokady i kosza to wbudowane SVG, bez dodatkowych bibliotek. Skrypt ładuje się tylko na stronie panelu (tablica `scripts` przekazywana do widoku).
 - Skrypty są ładowane z `defer`, bez `onclick` w HTML. Walidacja w przeglądarce jest tylko wygodą: serwer sprawdza te same reguły, więc bez JavaScriptu formularze nadal działają.
+
+## API JSON (panel użytkowników)
+
+Tylko dla administratora. Odpowiedzi mają `Content-Type: application/json`, a pole `password_hash` nigdy nie trafia do JSON (kontroler zwraca jawną listę pól).
+
+| Metoda i adres | Działanie | Odpowiedź |
+|---|---|---|
+| `GET /api/users` | lista użytkowników | 200, `{"data": [{id, name, email, role, roleLabel, isBlocked, isCurrent}]}` |
+| `PATCH /api/users/{id}/block` | ciało `{"isBlocked": true}` | 200, `{"data": {id, isBlocked}}` |
+| `DELETE /api/users/{id}` | usuwa konto | 204 bez treści |
+
+Błędy mają postać `{"error": "..."}`: 400 (niepoprawny JSON), 401 (brak sesji), 403 (brak roli administratora lub zły token CSRF), 404 (użytkownik nie istnieje), 422 (pole `isBlocked` nie jest boolean albo próba zablokowania lub usunięcia własnego konta), 500 (ogólny komunikat, szczegóły tylko w logu). PATCH i DELETE wymagają nagłówka `X-CSRF-Token`; token jest w atrybucie `data-csrf-token` panelu. Zablokowanie konta nie kończy już otwartej sesji tego użytkownika, blokuje dopiero kolejne logowanie.
 
 ## Trasy i testy
 
@@ -256,6 +271,7 @@ Parametr `{id}` przyjmuje tylko cyfry, a nieznany adres daje stronę 404. Niepop
 | Klienci i instalacje | `/clients` |
 | Zgłoszenia serwisowe (filtr: `?status=new\|scheduled\|assigned\|in_progress\|waiting_for_part\|done`) | `/tickets` |
 | Protokół prac | `/protocols` |
+| Panel użytkowników (admin) | `/admin/users` |
 | Moje zadania, szczegóły zgłoszenia (mobile) | `/m/tasks`, `/m/tasks/{id}` |
 | Zgłoś usterkę (mobile): formularz GET, zapis POST, potwierdzenie `?created={id}` | `/m/report` |
 | Zmiana statusu zgłoszenia (POST, `status=...`) | `/m/tasks/{id}` |

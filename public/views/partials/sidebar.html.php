@@ -6,6 +6,7 @@ $items = [
     'clients' => ['/clients', 'Klienci i instalacje', [UserRole::Admin]],
     'tickets' => ['/tickets', 'Zgłoszenia serwisowe', [UserRole::Admin]],
     'protocols' => ['/protocols', 'Protokoły prac', [UserRole::Admin, UserRole::Technician]],
+    'users' => ['/admin/users', 'Użytkownicy', [UserRole::Admin]],
 ];
 ?>
 <aside class="sidebar">

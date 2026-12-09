@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Dto\RegisterData;
 use App\Request;
+use App\Service\AccountBlockedException;
 use App\Service\AuthService;
 use App\Service\ValidationException;
 use App\Session;
@@ -85,7 +86,19 @@ final class SecurityController extends AppController
         }
 
         $email = (string) $this->request->post('email');
-        $user = $this->auth->authenticate($email, (string) $this->request->post('password'));
+        try {
+            $user = $this->auth->authenticate($email, (string) $this->request->post('password'));
+        } catch (AccountBlockedException) {
+            http_response_code(403);
+            $this->render($view, [
+                'pageTitle' => 'Logowanie',
+                'registered' => false,
+                'errors' => ['Konto jest zablokowane. Skontaktuj się z administratorem.'],
+                'email' => $email,
+            ]);
+
+            return;
+        }
 
         if ($user === null) {
             http_response_code(401);

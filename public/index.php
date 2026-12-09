@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\AdminController;
 use App\Controller\ClientController;
 use App\Controller\DashboardController;
 use App\Controller\DefaultController;
@@ -10,6 +11,7 @@ use App\Controller\ProjectController;
 use App\Controller\ProtocolController;
 use App\Controller\SecurityController;
 use App\Controller\TicketController;
+use App\Controller\UserApiController;
 use App\Container;
 use App\Database;
 use App\Repository\ClientRepositoryInterface;
@@ -80,6 +82,11 @@ $routing->get('/clients', ClientController::class, 'index', $admin);
 $routing->get('/tickets', TicketController::class, 'index', $admin);
 $routing->get('/protocols', ProtocolController::class, 'index', $staff);
 
+$routing->get('/admin/users', AdminController::class, 'users', $admin);
+$routing->get('/api/users', UserApiController::class, 'index', $admin);
+$routing->patch('/api/users/{id}/block', UserApiController::class, 'block', $admin);
+$routing->delete('/api/users/{id}', UserApiController::class, 'delete', $admin);
+
 $routing->get('/m/login', SecurityController::class, 'mobileLogin');
 $routing->post('/m/login', SecurityController::class, 'mobileLogin');
 $routing->get('/m/tasks', TicketController::class, 'mobileIndex', $technician);
@@ -100,8 +107,8 @@ try {
 } catch (UnauthenticatedException) {
     if ($wantsJson) {
         http_response_code(401);
-        header('Content-Type: application/json');
-        echo json_encode(['error' => 'Unauthorized']);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Sesja wygasła. Zaloguj się ponownie.'], JSON_UNESCAPED_UNICODE);
 
         return;
     }
@@ -113,8 +120,8 @@ try {
 } catch (ForbiddenException) {
     if ($wantsJson) {
         http_response_code(403);
-        header('Content-Type: application/json');
-        echo json_encode(['error' => 'Forbidden']);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Brak dostępu lub nieprawidłowy token CSRF.'], JSON_UNESCAPED_UNICODE);
 
         return;
     }

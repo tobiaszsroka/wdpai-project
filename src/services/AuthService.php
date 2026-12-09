@@ -63,7 +63,11 @@ final class AuthService
         return $user;
     }
 
-    /** Zwraca użytkownika po poprawnym logowaniu albo null (bez wskazywania, co było błędne). */
+    /**
+     * Zwraca użytkownika po poprawnym logowaniu albo null (bez wskazywania, co było błędne).
+     *
+     * @throws AccountBlockedException gdy hasło jest poprawne, ale konto jest zablokowane
+     */
     public function authenticate(string $email, string $password): ?User
     {
         $user = $this->users->findByEmail(mb_strtolower(trim($email)));
@@ -74,6 +78,15 @@ final class AuthService
             return null;
         }
 
-        return $user->verifyPassword($password) ? $user : null;
+        if (!$user->verifyPassword($password)) {
+            return null;
+        }
+
+        // Blokadę zdradzamy dopiero po poprawnym haśle, więc nie ujawnia ona, że konto istnieje.
+        if ($user->isBlocked()) {
+            throw new AccountBlockedException('Account is blocked.');
+        }
+
+        return $user;
     }
 }
