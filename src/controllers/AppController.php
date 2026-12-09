@@ -31,6 +31,26 @@ abstract class AppController
         require $templatePath;
     }
 
+    /**
+     * Odpowiedź JSON dla endpointów API. Kończy żądanie.
+     *
+     * @param array<string, mixed> $payload
+     */
+    protected function json(array $payload, int $status = 200): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /** Odpowiedź 204 bez treści (np. po udanym DELETE). Kończy żądanie. */
+    protected function noContent(): never
+    {
+        http_response_code(204);
+        exit;
+    }
+
     protected function renderNotFound(): void
     {
         http_response_code(404);

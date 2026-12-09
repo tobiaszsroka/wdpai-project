@@ -29,6 +29,18 @@ final class Routing
         $this->add('POST', $path, $controller, $action, $roles);
     }
 
+    /** @param list<UserRole>|null $roles Dozwolone role; null oznacza trasę publiczną. */
+    public function patch(string $path, string $controller, string $action, ?array $roles = null): void
+    {
+        $this->add('PATCH', $path, $controller, $action, $roles);
+    }
+
+    /** @param list<UserRole>|null $roles Dozwolone role; null oznacza trasę publiczną. */
+    public function delete(string $path, string $controller, string $action, ?array $roles = null): void
+    {
+        $this->add('DELETE', $path, $controller, $action, $roles);
+    }
+
     private function add(
         string $method,
         string $path,
@@ -95,7 +107,7 @@ final class Routing
 
             $this->container->get(AccessControl::class)->check($route['roles']);
 
-            if ($method === 'POST') {
+            if (in_array($method, ['POST', 'PATCH', 'DELETE'], true)) {
                 $this->assertValidCsrfToken();
             }
 
@@ -114,10 +126,14 @@ final class Routing
         return false;
     }
 
-    /** Każde żądanie POST musi zawierać token CSRF z bieżącej sesji. */
+    /**
+     * Każde żądanie zmieniające dane (POST, PATCH, DELETE) musi zawierać token CSRF z bieżącej sesji:
+     * w polu formularza csrfToken albo w nagłówku X-CSRF-Token (fetch).
+     */
     private function assertValidCsrfToken(): void
     {
-        $token = $this->container->get(Request::class)->post('csrfToken') ?? '';
+        $request = $this->container->get(Request::class);
+        $token = $request->post('csrfToken') ?? $request->csrfHeader();
 
         if (!$this->container->get(Session::class)->isCsrfTokenValid($token)) {
             throw new ForbiddenException('Invalid CSRF token.');

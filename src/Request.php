@@ -17,12 +17,32 @@ final class Request
         private readonly string $method,
         private readonly array $query = [],
         private readonly array $post = [],
+        private readonly string $csrfHeader = '',
+        private readonly string $body = '',
     ) {
     }
 
     public static function fromGlobals(): self
     {
-        return new self($_SERVER['REQUEST_METHOD'] ?? 'GET', $_GET, $_POST);
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        // PHP wypełnia $_POST tylko dla formularzy; JSON z PATCH trzeba odczytać z treści żądania.
+        $body = in_array($method, ['PATCH', 'PUT', 'DELETE'], true)
+            ? (string) file_get_contents('php://input')
+            : '';
+
+        return new self($method, $_GET, $_POST, (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''), $body);
+    }
+
+    /** Token CSRF z nagłówka X-CSRF-Token (żądania wysyłane przez fetch). */
+    public function csrfHeader(): string
+    {
+        return $this->csrfHeader;
+    }
+
+    /** Surowa treść żądania (np. JSON z metody PATCH). */
+    public function body(): string
+    {
+        return $this->body;
     }
 
     public function getMethod(): string
