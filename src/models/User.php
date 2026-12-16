@@ -31,9 +31,24 @@ final class User
         return new self(null, $name, $email, $role, $clientId, password_hash($plainPassword, PASSWORD_DEFAULT));
     }
 
+    /**
+     * Użytkownik do wyświetlenia na liście (np. panel administratora). Hash hasła nie jest
+     * w ogóle pobierany z bazy, więc takiego obiektu nie da się użyć do logowania.
+     */
+    public static function withoutCredentials(
+        int $id,
+        string $name,
+        string $email,
+        UserRole $role,
+        ?int $clientId,
+        bool $isBlocked,
+    ): self {
+        return new self($id, $name, $email, $role, $clientId, '', $isBlocked);
+    }
+
     public function verifyPassword(string $plainPassword): bool
     {
-        return password_verify($plainPassword, $this->passwordHash);
+        return $this->passwordHash !== '' && password_verify($plainPassword, $this->passwordHash);
     }
 
     public function getId(): ?int

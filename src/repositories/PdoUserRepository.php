@@ -33,13 +33,24 @@ final class PdoUserRepository implements UserRepositoryInterface
 
     public function findAll(): array
     {
+        // Lista dla administratora: bez password_hash, bo do wyświetlenia nie jest potrzebny.
         $statement = $this->database->query(
-            'SELECT id, client_id, name, email, password_hash, role, is_blocked
+            'SELECT id, client_id, name, email, role, is_blocked
              FROM users
              ORDER BY id ASC',
         );
 
-        return array_map($this->mapRowToUser(...), $statement->fetchAll());
+        return array_map(
+            static fn (array $row): User => User::withoutCredentials(
+                (int) $row['id'],
+                (string) $row['name'],
+                (string) $row['email'],
+                UserRole::from((string) $row['role']),
+                $row['client_id'] === null ? null : (int) $row['client_id'],
+                $row['is_blocked'] === true || $row['is_blocked'] === 't' || $row['is_blocked'] === '1',
+            ),
+            $statement->fetchAll(),
+        );
     }
 
     public function delete(int $id): bool
