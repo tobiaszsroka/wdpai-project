@@ -19,6 +19,7 @@ final class Request
         private readonly array $post = [],
         private readonly string $csrfHeader = '',
         private readonly string $body = '',
+        private readonly string $ip = '',
     ) {
     }
 
@@ -30,7 +31,13 @@ final class Request
             ? (string) file_get_contents('php://input')
             : '';
 
-        return new self($method, $_GET, $_POST, (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''), $body);
+        return new self($method, $_GET, $_POST, (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''), $body, (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    }
+
+    /** Adres IP klienta widziany przez serwer (nagłówków typu X-Forwarded-For nie ufamy, bo da się je podrobić). */
+    public function ip(): string
+    {
+        return $this->ip !== '' ? $this->ip : '0.0.0.0';
     }
 
     /** Token CSRF z nagłówka X-CSRF-Token (żądania wysyłane przez fetch). */

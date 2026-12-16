@@ -8,6 +8,7 @@ use App\Dto\RegisterData;
 use App\Request;
 use App\Service\AccountBlockedException;
 use App\Service\AuthService;
+use App\Service\TooManyLoginAttemptsException;
 use App\Service\ValidationException;
 use App\Session;
 
@@ -75,24 +76,31 @@ final class SecurityController extends AppController
         $this->redirectIfLoggedIn();
 
         if ($this->request->getMethod() !== 'POST') {
-            $this->render($view, [
-                'pageTitle' => 'Logowanie',
-                'registered' => $this->request->query('registered') === '1',
-                'errors' => [],
-                'email' => '',
-            ]);
+            $this->renderLoginForm($view, ['registered' => $this->request->query('registered') === '1']);
 
             return;
         }
 
         $email = (string) $this->request->post('email');
+
         try {
-            $user = $this->auth->authenticate($email, (string) $this->request->post('password'));
+            $user = $this->auth->authenticate(
+                $email,
+                (string) $this->request->post('password'),
+                $this->request->ip(),
+            );
+        } catch (TooManyLoginAttemptsException $exception) {
+            http_response_code(429);
+            header('Retry-After: ' . $exception->retryAfterSeconds);
+            $this->renderLoginForm($view, [
+                'errors' => ['Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za ' . (int) ceil($exception->retryAfterSeconds / 60) . ' min.'],
+                'email' => $email,
+            ]);
+
+            return;
         } catch (AccountBlockedException) {
             http_response_code(403);
-            $this->render($view, [
-                'pageTitle' => 'Logowanie',
-                'registered' => false,
+            $this->renderLoginForm($view, [
                 'errors' => ['Konto jest zablokowane. Skontaktuj się z administratorem.'],
                 'email' => $email,
             ]);
@@ -102,18 +110,26 @@ final class SecurityController extends AppController
 
         if ($user === null) {
             http_response_code(401);
-            $this->render($view, [
-                'pageTitle' => 'Logowanie',
-                'registered' => false,
-                'errors' => ['Nieprawidłowy e-mail lub hasło.'],
-                'email' => $email,
-            ]);
+            $this->renderLoginForm($view, ['errors' => ['Nieprawidłowy e-mail lub hasło.'], 'email' => $email]);
 
             return;
         }
 
         $this->session->login($user);
         $this->redirect($user->getRole()->homePath());
+    }
+
+    /** @param array<string, mixed> $data */
+    private function renderLoginForm(string $view, array $data = []): void
+    {
+        $this->render($view, $data + [
+            'pageTitle' => 'Logowanie',
+            'registered' => false,
+            'errors' => [],
+            'email' => '',
+            'emailMax' => AuthService::EMAIL_MAX_LENGTH,
+            'passwordMax' => AuthService::PASSWORD_MAX_BYTES,
+        ]);
     }
 
     /** Zalogowanego użytkownika odsyła do jego strony głównej i kończy żądanie. */
@@ -132,6 +148,9 @@ final class SecurityController extends AppController
         $this->render('register', [
             'pageTitle' => 'Rejestracja',
             'passwordMinLength' => AuthService::PASSWORD_MIN_LENGTH,
+            'passwordMax' => AuthService::PASSWORD_MAX_BYTES,
+            'nameMax' => AuthService::NAME_MAX_LENGTH,
+            'emailMax' => AuthService::EMAIL_MAX_LENGTH,
             'errors' => $errors,
             'name' => $data?->name ?? '',
             'email' => $data?->email ?? '',

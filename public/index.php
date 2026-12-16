@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+// Błędy trafiają do logu serwera, a nie do przeglądarki (stack trace ujawnia strukturę aplikacji).
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 use App\Controller\AdminController;
 use App\Controller\ClientController;
 use App\Controller\DashboardController;
@@ -16,8 +20,10 @@ use App\Container;
 use App\Database;
 use App\Repository\ClientRepositoryInterface;
 use App\Repository\InstallationRepositoryInterface;
+use App\Repository\LoginAttemptRepositoryInterface;
 use App\Repository\PdoClientRepository;
 use App\Repository\PdoInstallationRepository;
+use App\Repository\PdoLoginAttemptRepository;
 use App\Repository\PdoTicketRepository;
 use App\Repository\PdoUserRepository;
 use App\Repository\TicketRepositoryInterface;
@@ -41,6 +47,11 @@ $container->bind(
 $container->bind(
     InstallationRepositoryInterface::class,
     static fn (Container $c): PdoInstallationRepository => new PdoInstallationRepository($c->get(PDO::class)),
+);
+
+$container->bind(
+    LoginAttemptRepositoryInterface::class,
+    static fn (Container $c): PdoLoginAttemptRepository => new PdoLoginAttemptRepository($c->get(PDO::class)),
 );
 
 $container->bind(

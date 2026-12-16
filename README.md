@@ -10,7 +10,7 @@ Aplikacja **nie przechowuje kodów alarmowych ani haseł do urządzeń**.
 
 ## Dokumentacja
 
-Dokumentacja będzie rozwijana w katalogu `docs/` (setup, architektura, bezpieczeństwo, testy). Prototyp ekranów jest w Figmie: https://www.figma.com/design/zVOJyYLt1UPsxbUO6L5s1k
+Dokumentacja jest w katalogu `docs/`. Lista zabezpieczeń (Security Bingo) z odwołaniami do kodu: [docs/security-bingo.md](docs/security-bingo.md). Prototyp ekranów jest w Figmie: https://www.figma.com/design/zVOJyYLt1UPsxbUO6L5s1k
 
 ## Funkcje
 
@@ -62,7 +62,8 @@ Ustawienia są w pliku `.env`, który powstaje z kopii `.env.example`. Plik `.en
 
 | Zmienna | Znaczenie |
 |---|---|
-| `APP_PORT` | Port aplikacji na komputerze (domyślnie 8080) |
+| `APP_PORT` | Port HTTP na komputerze (domyślnie 8080), przekierowuje na HTTPS |
+| `APP_HTTPS_PORT` | Port HTTPS na komputerze (domyślnie 8443) |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Nazwa bazy oraz dane dostępowe do PostgreSQL |
 | `POSTGRES_PORT` | Port bazy na komputerze |
 | `DB_HOST`, `DB_PORT` | Host i port bazy widziane z kontenera PHP (w `docker-compose.yaml`: `db` i `5432`) |
@@ -74,13 +75,13 @@ Ustawienia są w pliku `.env`, który powstaje z kopii `.env.example`. Plik `.en
 
 | Usługa | Adres |
 |---|---|
-| Aplikacja | http://localhost:8080 |
+| Aplikacja | https://localhost:8443 (http://localhost:8080 przekierowuje na HTTPS) |
 | Mailpit (podgląd e-maili) | http://localhost:8025 |
 | pgAdmin | http://localhost:5050 |
 | PostgreSQL | localhost:5432 (wg `POSTGRES_PORT`) |
 | Ollama | http://localhost:11434 |
 
-Porty zależą od wartości w `.env`.
+Porty zależą od wartości w `.env`. Certyfikat HTTPS jest samopodpisany i powstaje podczas budowania obrazu nginx (`docker/nginx/Dockerfile`), więc przeglądarka przy pierwszym wejściu pokaże ostrzeżenie. Wybierz „Zaawansowane” i przejdź do `localhost`. Po zmianie konfiguracji nginx wykonaj `docker compose up --build -d`.
 
 ## Zasady developmentu
 
@@ -156,6 +157,12 @@ erDiagram
         varchar role "CHECK: client, technician, admin"
         boolean is_blocked "domyślnie false, blokada logowania"
         timestamptz created_at
+    }
+    LOGIN_ATTEMPTS {
+        bigint id PK
+        varchar email "adres z formularza, bez hasła"
+        varchar ip_address
+        timestamptz attempted_at
     }
     INSTALLATIONS {
         bigint id PK
@@ -235,7 +242,9 @@ Brak sesji daje przekierowanie na stronę logowania (dla żądań z `Accept: app
 
 Zabezpieczenia: hasła tylko jako `password_hash()`/`password_verify()`, jeden ogólny komunikat błędu logowania (kod 401) i wyrównany czas odpowiedzi dla nieistniejącego konta, nowy identyfikator sesji po zalogowaniu (`session_regenerate_id`), ciasteczko sesyjne `HttpOnly`, `SameSite=Lax` i `Secure` na HTTPS, token CSRF we wszystkich żądaniach zmieniających dane, czyli POST, PATCH i DELETE (pole formularza `csrfToken` albo nagłówek `X-CSRF-Token`, sprawdzany centralnie w `Routing`), wylogowanie przez POST niszczy sesję i ciasteczko, zapytania parametryzowane, dane w HTML przez `htmlspecialchars()`. Rola konta nigdy nie pochodzi z formularza: rejestracja zawsze tworzy klienta (klient i konto powstają w jednej transakcji).
 
-Nie ma jeszcze: ograniczania liczby prób logowania, resetu hasła ani limitu bezczynności sesji.
+Limit prób logowania: po 5 nieudanych próbach dla tej samej pary (e-mail, adres IP) w ciągu 15 minut formularz jest blokowany (kod 429 i nagłówek `Retry-After`). Dodatkowo obowiązuje limit 20 nieudanych prób z jednego adresu IP. Nieudane próby trafiają do tabeli `login_attempts` i do logu PHP (`docker compose logs php`), bez haseł. Adres IP pochodzi z `REMOTE_ADDR`, bo nagłówkom typu `X-Forwarded-For` nie ufamy.
+
+Nie ma jeszcze: resetu hasła ani limitu bezczynności sesji.
 
 ## JavaScript po stronie przeglądarki
 

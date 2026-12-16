@@ -24,11 +24,11 @@
                 <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                 <div class="field">
                     <label for="email">Adres e-mail</label>
-                    <input id="email" name="email" type="email" value="<?= htmlspecialchars($email) ?>" placeholder="jan.kowalski@example.com" autocomplete="username" required>
+                    <input id="email" name="email" type="email" value="<?= htmlspecialchars($email) ?>" placeholder="jan.kowalski@example.com" autocomplete="username" maxlength="<?= (int) $emailMax ?>" required>
                 </div>
                 <div class="field">
                     <label for="password">Hasło</label>
-                    <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+                    <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" maxlength="<?= (int) $passwordMax ?>" required>
                 </div>
                 <button type="submit" class="btn btn-block">Zaloguj się</button>
                 <p><a href="#">Nie pamiętam hasła</a></p>
