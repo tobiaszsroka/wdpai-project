@@ -3,6 +3,9 @@
 /** @var string $name */
 /** @var string $email */
 /** @var int $passwordMinLength */
+/** @var int $passwordMax */
+/** @var int $nameMax */
+/** @var int $emailMax */
 require __DIR__ . '/partials/head.html.php';
 ?>
 <div class="auth">
@@ -27,22 +30,22 @@ require __DIR__ . '/partials/head.html.php';
                 <?php require __DIR__ . '/partials/csrf-field.html.php'; ?>
                 <div class="field">
                     <label for="name">Imię i nazwisko</label>
-                    <input id="name" name="name" type="text" value="<?= htmlspecialchars($name) ?>" autocomplete="name" required<?= isset($errors['name']) ? ' aria-invalid="true" aria-describedby="name-error"' : '' ?>>
+                    <input id="name" name="name" type="text" value="<?= htmlspecialchars($name) ?>" autocomplete="name" maxlength="<?= (int) $nameMax ?>" required<?= isset($errors['name']) ? ' aria-invalid="true" aria-describedby="name-error"' : '' ?>>
                     <?php if (isset($errors['name'])): ?><p class="field-error" id="name-error"><?= htmlspecialchars($errors['name']) ?></p><?php endif; ?>
                 </div>
                 <div class="field">
                     <label for="email">Adres e-mail</label>
-                    <input id="email" name="email" type="email" value="<?= htmlspecialchars($email) ?>" autocomplete="username" required<?= isset($errors['email']) ? ' aria-invalid="true" aria-describedby="email-error"' : '' ?>>
+                    <input id="email" name="email" type="email" value="<?= htmlspecialchars($email) ?>" autocomplete="username" maxlength="<?= (int) $emailMax ?>" required<?= isset($errors['email']) ? ' aria-invalid="true" aria-describedby="email-error"' : '' ?>>
                     <?php if (isset($errors['email'])): ?><p class="field-error" id="email-error"><?= htmlspecialchars($errors['email']) ?></p><?php endif; ?>
                 </div>
                 <div class="field">
                     <label for="password">Hasło (min. <?= (int) $passwordMinLength ?> znaków)</label>
-                    <input id="password" name="password" type="password" minlength="<?= (int) $passwordMinLength ?>" autocomplete="new-password" required<?= isset($errors['password']) ? ' aria-invalid="true" aria-describedby="password-error"' : '' ?>>
+                    <input id="password" name="password" type="password" minlength="<?= (int) $passwordMinLength ?>" maxlength="<?= (int) $passwordMax ?>" autocomplete="new-password" required<?= isset($errors['password']) ? ' aria-invalid="true" aria-describedby="password-error"' : '' ?>>
                     <?php if (isset($errors['password'])): ?><p class="field-error" id="password-error"><?= htmlspecialchars($errors['password']) ?></p><?php endif; ?>
                 </div>
                 <div class="field">
                     <label for="passwordConfirmation">Powtórz hasło</label>
-                    <input id="passwordConfirmation" name="passwordConfirmation" type="password" minlength="<?= (int) $passwordMinLength ?>" data-match="#password" autocomplete="new-password" required<?= isset($errors['passwordConfirmation']) ? ' aria-invalid="true" aria-describedby="passwordConfirmation-error"' : '' ?>>
+                    <input id="passwordConfirmation" name="passwordConfirmation" type="password" minlength="<?= (int) $passwordMinLength ?>" maxlength="<?= (int) $passwordMax ?>" data-match="#password" autocomplete="new-password" required<?= isset($errors['passwordConfirmation']) ? ' aria-invalid="true" aria-describedby="passwordConfirmation-error"' : '' ?>>
                     <?php if (isset($errors['passwordConfirmation'])): ?><p class="field-error" id="passwordConfirmation-error"><?= htmlspecialchars($errors['passwordConfirmation']) ?></p><?php endif; ?>
                 </div>
                 <button type="submit" class="btn btn-block">Załóż konto</button>

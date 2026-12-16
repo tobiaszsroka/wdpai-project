@@ -85,3 +85,14 @@ CREATE INDEX tickets_installation_idx ON tickets (installation_id);
 CREATE INDEX tickets_status_idx ON tickets (status);
 CREATE INDEX tickets_created_at_idx ON tickets (created_at DESC);
 CREATE INDEX ticket_history_ticket_idx ON ticket_history (ticket_id, occurred_at DESC);
+
+-- Nieudane próby logowania (audyt i limit prób). Bez haseł, tylko e-mail, adres IP i czas.
+CREATE TABLE login_attempts (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    ip_address VARCHAR(45) NOT NULL,
+    attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_login_attempts_email_ip ON login_attempts (email, ip_address, attempted_at);
+CREATE INDEX idx_login_attempts_ip ON login_attempts (ip_address, attempted_at);
