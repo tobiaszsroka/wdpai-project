@@ -33,6 +33,7 @@ use App\Session;
 use App\Model\UserRole;
 use App\Routing;
 use App\Service\ForbiddenException;
+use App\Service\MailService;
 use App\Service\UnauthenticatedException;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -62,6 +63,17 @@ $container->bind(
 $container->bind(
     UserRepositoryInterface::class,
     static fn (Container $c): PdoUserRepository => new PdoUserRepository($c->get(PDO::class)),
+);
+
+// Konfiguracja poczty ze zmiennych środowiskowych (docker-compose); wartości domyślne pasują do Mailpit.
+$container->bind(
+    MailService::class,
+    static fn (): MailService => new MailService(
+        getenv('MAIL_HOST') ?: 'mailpit',
+        (int) (getenv('MAIL_PORT') ?: 1025),
+        getenv('MAIL_FROM') ?: 'noreply@serwisbook.local',
+        getenv('MAIL_FROM_NAME') ?: 'SerwisBook',
+    ),
 );
 
 $container->get(Session::class)->start();

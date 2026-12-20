@@ -17,6 +17,9 @@
             <?php if ($registered): ?>
                 <p class="success-box" role="status">Konto zostało utworzone. Możesz się zalogować.</p>
             <?php endif; ?>
+            <?php if ($registered && $mailFailed): ?>
+                <p class="warning-box" role="status">Nie udało się wysłać wiadomości powitalnej. Konto działa normalnie.</p>
+            <?php endif; ?>
             <?php if ($errors !== []): ?>
                 <p class="error-box" role="alert"><?= htmlspecialchars(implode(' ', $errors)) ?></p>
             <?php endif; ?>

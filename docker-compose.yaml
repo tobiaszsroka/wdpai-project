@@ -41,8 +41,13 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-noreply@serwisbook.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-SerwisBook}
     depends_on:
       - db
+      - mailpit
     volumes:
       - .:/app
     networks:

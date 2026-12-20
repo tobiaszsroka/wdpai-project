@@ -68,6 +68,7 @@ Ustawienia są w pliku `.env`, który powstaje z kopii `.env.example`. Plik `.en
 | `POSTGRES_PORT` | Port bazy na komputerze |
 | `DB_HOST`, `DB_PORT` | Host i port bazy widziane z kontenera PHP (w `docker-compose.yaml`: `db` i `5432`) |
 | `MAILPIT_PORT` | Port interfejsu Mailpit |
+| `MAIL_FROM`, `MAIL_FROM_NAME` | Adres i nazwa nadawcy e-maili (domyślnie `noreply@serwisbook.local`, `SerwisBook`). Host i port SMTP (`mailpit:1025`) ustawia `docker-compose.yaml` |
 | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | Konto logowania do pgAdmin |
 | `PGADMIN_PORT` | Port pgAdmin |
 
@@ -243,6 +244,8 @@ Brak sesji daje przekierowanie na stronę logowania (dla żądań z `Accept: app
 Zabezpieczenia: hasła tylko jako `password_hash()`/`password_verify()`, jeden ogólny komunikat błędu logowania (kod 401) i wyrównany czas odpowiedzi dla nieistniejącego konta, nowy identyfikator sesji po zalogowaniu (`session_regenerate_id`), ciasteczko sesyjne `HttpOnly`, `SameSite=Lax` i `Secure` na HTTPS, token CSRF we wszystkich żądaniach zmieniających dane, czyli POST, PATCH i DELETE (pole formularza `csrfToken` albo nagłówek `X-CSRF-Token`, sprawdzany centralnie w `Routing`), wylogowanie przez POST niszczy sesję i ciasteczko, zapytania parametryzowane, dane w HTML przez `htmlspecialchars()`. Rola konta nigdy nie pochodzi z formularza: rejestracja zawsze tworzy klienta (klient i konto powstają w jednej transakcji).
 
 Limit prób logowania: po 5 nieudanych próbach dla tej samej pary (e-mail, adres IP) w ciągu 15 minut formularz jest blokowany (kod 429 i nagłówek `Retry-After`). Dodatkowo obowiązuje limit 20 nieudanych prób z jednego adresu IP. Nieudane próby trafiają do tabeli `login_attempts` i do logu PHP (`docker compose logs php`), bez haseł. Adres IP pochodzi z `REMOTE_ADDR`, bo nagłówkom typu `X-Forwarded-For` nie ufamy.
+
+E-mail powitalny: po poprawnej rejestracji `SecurityController` zleca `App\Service\MailService` wysłanie wiadomości przez SMTP do Mailpit (`mailpit:1025`, podgląd na http://localhost:8025). Konto jest zapisywane przed wysyłką, więc awaria poczty go nie cofa: użytkownik widzi ostrzeżenie na stronie logowania (`mail=failed`), a szczegóły błędu trafiają tylko do logu PHP (`docker compose logs php`, wpisy `[mail]`). Imię jest oczyszczone ze znaków nowej linii, a nagłówki z polskimi znakami są kodowane (UTF-8, base64).
 
 Nie ma jeszcze: resetu hasła ani limitu bezczynności sesji.
 
