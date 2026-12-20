@@ -8,9 +8,11 @@ use App\Dto\RegisterData;
 use App\Request;
 use App\Service\AccountBlockedException;
 use App\Service\AuthService;
+use App\Service\MailService;
 use App\Service\TooManyLoginAttemptsException;
 use App\Service\ValidationException;
 use App\Session;
+use RuntimeException;
 
 final class SecurityController extends AppController
 {
@@ -20,6 +22,7 @@ final class SecurityController extends AppController
         Session $session,
         private readonly AuthService $auth,
         private readonly Request $request,
+        private readonly MailService $mailer,
     ) {
         parent::__construct($session);
     }
@@ -52,7 +55,7 @@ final class SecurityController extends AppController
         );
 
         try {
-            $this->auth->registerClient($data);
+            $user = $this->auth->registerClient($data);
         } catch (ValidationException $exception) {
             http_response_code(422);
             // Hasła nie wracają do formularza, tylko imię i e-mail.
@@ -61,7 +64,16 @@ final class SecurityController extends AppController
             return;
         }
 
-        $this->redirect('/login?registered=1');
+        // Konto jest już zapisane, więc błąd poczty go nie cofa. Szczegóły SMTP trafiają tylko do logu.
+        try {
+            $this->mailer->sendWelcomeEmail($user->getEmail(), $user->getName());
+            $mailStatus = 'sent';
+        } catch (RuntimeException $exception) {
+            error_log('[mail] Nie wysłano wiadomości powitalnej: ' . $exception->getMessage());
+            $mailStatus = 'failed';
+        }
+
+        $this->redirect('/login?registered=1&mail=' . $mailStatus);
     }
 
     public function logout(): void
@@ -76,7 +88,10 @@ final class SecurityController extends AppController
         $this->redirectIfLoggedIn();
 
         if ($this->request->getMethod() !== 'POST') {
-            $this->renderLoginForm($view, ['registered' => $this->request->query('registered') === '1']);
+            $this->renderLoginForm($view, [
+                'registered' => $this->request->query('registered') === '1',
+                'mailFailed' => $this->request->query('mail') === 'failed',
+            ]);
 
             return;
         }
@@ -125,6 +140,7 @@ final class SecurityController extends AppController
         $this->render($view, $data + [
             'pageTitle' => 'Logowanie',
             'registered' => false,
+            'mailFailed' => false,
             'errors' => [],
             'email' => '',
             'emailMax' => AuthService::EMAIL_MAX_LENGTH,
